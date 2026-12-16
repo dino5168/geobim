@@ -4,16 +4,15 @@
 
 ## 目前階段
 
-GeoBim 重構 R0～R4 實作完成；接著是 MCP Server（`2-Tasks/2-McpServer-實作.md`），之後 UI 任務 3（深色主題）。
+GeoBim 重構 R0～R4 完成並提交；接著是 MCP Server（`2-Tasks/2-McpServer-實作.md`），之後 UI 任務 3（深色主題）。
 
 ## 下一步
 
-R0～R3 已提交（R3 `f841bda`）；R4 程式完成、`ctest` 4/4 通過、截圖與 R3 一致，**尚未提交**（細節見 `History/2026-12.md`）。
+R0～R4 已提交並 push 到 `origin`（https://github.com/dino5168/geobim）；R4 `ac58a50`，`ctest` 4/4 通過（細節見 `History/2026-12.md`）。
 
-1. **R4 提交**：使用者確認後提交（`src/core/` 資料模型、`view/GridGeometry`、物件樹 / 屬性表、`tests/`）。
-2. **人工測試 R3 + R4**（見下方）。
-3. **MCP Server**：計畫在 `2-Tasks/2-McpServer-實作.md`（步驟 M0～M4，有 5 項待確認）。M0 前請使用者用 Qt Maintenance Tool 加裝 Qt HttpServer。
-4. 知識庫骨架（`0-知識庫` 目前是空的）與第一批內容頁（架構、資料模型、VTK 管線、建置與測試）。
+1. **人工測試 R3 + R4**（見下方）。
+2. **MCP Server**：計畫在 `2-Tasks/2-McpServer-實作.md`（步驟 M0～M4，有 5 項待確認）。M0 前請使用者用 Qt Maintenance Tool 加裝 Qt HttpServer。
+3. 知識庫骨架（`0-知識庫` 目前是空的）與第一批內容頁（架構、資料模型、VTK 管線、建置與測試）。
 
 ## 待使用者決定
 
