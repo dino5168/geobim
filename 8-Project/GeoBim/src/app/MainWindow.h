@@ -6,10 +6,9 @@
 
 class QAction;
 class QLabel;
-class QModelIndex;
-class QStandardItem;
-class QStandardItemModel;
 class MapView;
+class ObjectTreePanel;
+class PropertyPanel;
 
 namespace ads
 {
@@ -30,12 +29,6 @@ private:
     void setupRibbon();
     void setupStatusBar();
 
-    QWidget* createObjectTree();
-    QWidget* createPropertyTable();
-    QStandardItem* addTreeItem(QStandardItem* parent, const QString& text, QStyle::StandardPixmap icon,
-                               const QStringList& properties);
-    void showProperties(const QModelIndex& index);
-
     QAction* createAction(const QString& text, QStyle::StandardPixmap icon);
     // 尚未實作的功能：按下時只在狀態列顯示訊息
     QAction* createPlaceholderAction(const QString& text, QStyle::StandardPixmap icon);
@@ -45,9 +38,9 @@ private:
     ads::CDockWidget* m_treeDock     = nullptr;
     ads::CDockWidget* m_propertyDock = nullptr;
 
-    MapView* m_mapView                  = nullptr;
-    QStandardItemModel* m_treeModel     = nullptr;
-    QStandardItemModel* m_propertyModel = nullptr;
-    QLabel* m_coordLabel                = nullptr;
-    QAction* m_saveAction               = nullptr;
+    MapView* m_mapView                = nullptr;
+    ObjectTreePanel* m_objectTree     = nullptr;
+    PropertyPanel* m_propertyPanel    = nullptr;
+    QLabel* m_coordLabel              = nullptr;
+    QAction* m_saveAction             = nullptr;
 };

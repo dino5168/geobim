@@ -1,15 +1,13 @@
 #include "MainWindow.h"
 
-#include "MapView.h"
+#include "core/AppInfo.h"
+#include "ui/ObjectTreePanel.h"
+#include "ui/PropertyPanel.h"
+#include "view/MapView.h"
 
 #include <QAction>
-#include <QHeaderView>
-#include <QItemSelectionModel>
 #include <QLabel>
-#include <QStandardItemModel>
 #include <QStatusBar>
-#include <QTableView>
-#include <QTreeView>
 
 #include "SARibbonBar.h"
 #include "SARibbonCategory.h"
@@ -20,16 +18,10 @@
 #include <DockManager.h>
 #include <DockWidget.h>
 
-namespace
-{
-// 物件樹每個項目的屬性存在 item data，格式為 [名稱1, 值1, 名稱2, 值2, ...]
-constexpr int kPropertiesRole = Qt::UserRole + 1;
-}  // namespace
-
 MainWindow::MainWindow(QWidget* parent)
     : SARibbonMainWindow(parent)
 {
-    setWindowTitle(QStringLiteral("GeoBim"));
+    setWindowTitle(AppInfo::name());
 
     setupDocks();
     setupRibbon();
@@ -58,106 +50,24 @@ void MainWindow::setupDocks()
     m_viewDock->setFeature(ads::CDockWidget::DockWidgetFloatable, false);
     ads::CDockAreaWidget* centralArea = m_dockManager->setCentralWidget(m_viewDock);
 
-    // 屬性表要先建立：物件樹建好時會選取根節點，並立刻把屬性填進屬性表
-    QWidget* propertyTable = createPropertyTable();
-    QWidget* objectTree    = createObjectTree();
+    // 物件樹選取改變時，屬性表顯示該項目的屬性；連接之後才選取根節點，屬性表才有初始內容
+    m_objectTree    = new ObjectTreePanel;
+    m_propertyPanel = new PropertyPanel;
+    connect(m_objectTree, &ObjectTreePanel::currentPropertiesChanged, m_propertyPanel, &PropertyPanel::setProperties);
+    m_objectTree->selectRoot();
 
     // 左：物件樹
     m_treeDock = new ads::CDockWidget(m_dockManager, QStringLiteral("物件樹"));
-    m_treeDock->setWidget(objectTree);
+    m_treeDock->setWidget(m_objectTree);
     m_dockManager->addDockWidget(ads::LeftDockWidgetArea, m_treeDock);
 
     // 右：屬性
     m_propertyDock = new ads::CDockWidget(m_dockManager, QStringLiteral("屬性"));
-    m_propertyDock->setWidget(propertyTable);
+    m_propertyDock->setWidget(m_propertyPanel);
     m_dockManager->addDockWidget(ads::RightDockWidgetArea, m_propertyDock);
 
     // 左、中、右的初始寬度比例
     m_dockManager->setSplitterSizes(centralArea, { 260, 1000, 300 });
-}
-
-QWidget* MainWindow::createObjectTree()
-{
-    m_treeModel = new QStandardItemModel(this);
-    QStandardItem* root = m_treeModel->invisibleRootItem();
-
-    // 假資料：之後由實際的專案資料取代
-    QStandardItem* project = addTreeItem(root, QStringLiteral("GeoBim 範例專案"), QStyle::SP_DirHomeIcon,
-        { QStringLiteral("名稱"), QStringLiteral("GeoBim 範例專案"),
-          QStringLiteral("座標系統"), QStringLiteral("TWD97 / TM2（假資料）"),
-          QStringLiteral("長度單位"), QStringLiteral("公尺") });
-
-    QStandardItem* data = addTreeItem(project, QStringLiteral("資料"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("1") });
-    addTreeItem(data, QStringLiteral("鑽孔點.csv"), QStyle::SP_FileIcon,
-        { QStringLiteral("類型"), QStringLiteral("點資料（假資料）"),
-          QStringLiteral("點數"), QStringLiteral("128"),
-          QStringLiteral("欄位"), QStringLiteral("X, Y, Z") });
-
-    QStandardItem* grids = addTreeItem(project, QStringLiteral("網格"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("1") });
-    addTreeItem(grids, QStringLiteral("測試曲面"), QStyle::SP_FileDialogContentsView,
-        { QStringLiteral("類型"), QStringLiteral("規則網格"),
-          QStringLiteral("網格大小"), QStringLiteral("121 × 121"),
-          QStringLiteral("X 範圍"), QStringLiteral("-6 ~ 6"),
-          QStringLiteral("Y 範圍"), QStringLiteral("-6 ~ 6"),
-          QStringLiteral("Z 範圍"), QStringLiteral("-1.2 ~ 1.2"),
-          QStringLiteral("公式"), QStringLiteral("z = 1.2 · sin(x) · cos(y)") });
-
-    QStandardItem* layers = addTreeItem(project, QStringLiteral("圖層"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("3") });
-    for (const QString& name : { QStringLiteral("色彩填色"), QStringLiteral("等值線"), QStringLiteral("色階圖例") }) {
-        addTreeItem(layers, name, QStyle::SP_FileDialogListView,
-            { QStringLiteral("類型"), QStringLiteral("圖層"),
-              QStringLiteral("來源"), QStringLiteral("測試曲面"),
-              QStringLiteral("顯示切換"), QStringLiteral("Ribbon「地圖」分頁") });
-    }
-
-    auto* tree = new QTreeView;
-    tree->setModel(m_treeModel);
-    tree->setHeaderHidden(true);
-    tree->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tree->expandAll();
-
-    connect(tree->selectionModel(), &QItemSelectionModel::currentChanged, this,
-            [this](const QModelIndex& current) { showProperties(current); });
-    tree->setCurrentIndex(project->index());
-
-    return tree;
-}
-
-QStandardItem* MainWindow::addTreeItem(QStandardItem* parent, const QString& text, QStyle::StandardPixmap icon,
-                                       const QStringList& properties)
-{
-    auto* item = new QStandardItem(style()->standardIcon(icon), text);
-    item->setData(properties, kPropertiesRole);
-    parent->appendRow(item);
-    return item;
-}
-
-QWidget* MainWindow::createPropertyTable()
-{
-    m_propertyModel = new QStandardItemModel(0, 2, this);
-    m_propertyModel->setHorizontalHeaderLabels({ QStringLiteral("屬性"), QStringLiteral("值") });
-
-    auto* table = new QTableView;
-    table->setModel(m_propertyModel);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->verticalHeader()->hide();
-    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    table->horizontalHeader()->setStretchLastSection(true);
-    return table;
-}
-
-void MainWindow::showProperties(const QModelIndex& index)
-{
-    m_propertyModel->removeRows(0, m_propertyModel->rowCount());
-
-    const QStringList properties = index.data(kPropertiesRole).toStringList();
-    for (qsizetype i = 0; i + 1 < properties.size(); i += 2) {
-        m_propertyModel->appendRow({ new QStandardItem(properties[i]), new QStandardItem(properties[i + 1]) });
-    }
 }
 
 // ---- Ribbon --------------------------------------------------------------

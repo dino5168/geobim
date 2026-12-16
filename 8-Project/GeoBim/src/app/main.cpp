@@ -9,6 +9,7 @@
 #include "SARibbonBar.h"
 
 #include "MainWindow.h"
+#include "core/AppInfo.h"
 
 int main(int argc, char* argv[])
 {
@@ -19,8 +20,8 @@ int main(int argc, char* argv[])
     QApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("GeoBim"));
-    QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QApplication::setApplicationName(AppInfo::name());
+    QApplication::setApplicationVersion(AppInfo::version());
 
     MainWindow window;
     // 預設 1400×860，但不超過螢幕可用範圍（扣掉工作列）的 90%

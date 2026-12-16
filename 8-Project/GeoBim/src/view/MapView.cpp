@@ -1,4 +1,4 @@
-#include "MapView.h"
+#include "view/MapView.h"
 
 #include <vtkCamera.h>
 #include <vtkCommand.h>
