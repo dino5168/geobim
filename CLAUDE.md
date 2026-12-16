@@ -3,7 +3,7 @@
 ## 開始作業時
 
 1. 讀 `Progress.md`：目前進度、下一步、待決定事項。
-2. 需要技術細節時查 `01-知識庫/`（HTML，需用 `01-知識庫/serve.ps1` 開本地伺服器閱讀）。
+2. 需要技術細節時查 `0-知識庫/`（HTML，需用 `0-知識庫/serve.ps1` 開本地伺服器閱讀）。
 3. 過去的決定與原因在 `History/YYYY-MM.md`。
 
 ## 目錄
@@ -14,7 +14,7 @@
 | `2-Tasks/` | 任務計畫：`1-UI實作計畫.md`（任務 1～3） |
 | `3-Tech/` | 技術選型：`1-技術框架v1.md` |
 | `8-Project/GeoBim/` | GeoBim 程式碼（C++20、Qt 6 + SARibbon + Qt ADS + VTK） |
-| `01-知識庫/` | 系統運作說明（HTML + CSS3，anime.js / three.js / LogicFlow） |
+| `0-知識庫/` | 系統運作說明（HTML + CSS3，anime.js / three.js / LogicFlow） |
 | `History/` | 依月份記錄完成的事 |
 
 ## 環境重點
@@ -23,6 +23,7 @@
 - Qt 6.8.3：`C:\Qt\6.8.3\msvc2022_64`；VTK 9.7.2（只有 Release，含 Qt 模組）：`C:\dev\vtk-9.7.2`。
 - GeoBim 建置：`cmake --preset vs2026` → `cmake --build --preset relwithdebinfo`（不提供 Debug，因為 VTK 只有 Release 版）。
 - 產生器用 `Visual Studio 18 2026`，不用 PATH 上 MinGW 的 Ninja。
+- 版本控制：整個工作區一個 git repo（`C:\3-CPlusPlus`，分支 `main`）；提交前先請使用者確認。
 - Windows PowerShell 5.1 執行含中文的 `.ps1` 時，檔案要存成含 BOM 的 UTF-8。
 
 ## 規則

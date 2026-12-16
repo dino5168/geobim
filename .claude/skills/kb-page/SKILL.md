@@ -1,6 +1,6 @@
 ---
 name: kb-page
-description: 建立或更新 C:\3-CPlusPlus\01-知識庫 的一個 HTML 說明頁（HTML + CSS3，動畫用 anime.js / three.js / LogicFlow），套用共用樣式、導覽與固定的六段格式，並更新頁面清單。使用者說「寫知識庫」「新增 / 更新知識庫頁面」「把 X 寫進知識庫」「知識庫加一頁說明 X」，或程式結構改變後需要同步知識庫時使用。
+description: 建立或更新 C:\3-CPlusPlus\0-知識庫 的一個 HTML 說明頁（HTML + CSS3，動畫用 anime.js / three.js / LogicFlow），套用共用樣式、導覽與固定的六段格式，並更新頁面清單。使用者說「寫知識庫」「新增 / 更新知識庫頁面」「把 X 寫進知識庫」「知識庫加一頁說明 X」，或程式結構改變後需要同步知識庫時使用。
 ---
 
 # kb-page：建立或更新知識庫頁面
@@ -10,7 +10,7 @@ description: 建立或更新 C:\3-CPlusPlus\01-知識庫 的一個 HTML 說明�
 ## 0. 先確認
 
 1. 要寫的主題、對應的程式碼範圍（檔案 / 類別）。不清楚就先問使用者。
-2. 骨架是否已存在：`01-知識庫/index.html`、`assets/css/kb.css`、`assets/js/kb-nav.js`、`assets/js/pages.js`、`vendor/VERSIONS.md`、`serve.ps1`。
+2. 骨架是否已存在：`0-知識庫/index.html`、`assets/css/kb.css`、`assets/js/kb-nav.js`、`assets/js/pages.js`、`vendor/VERSIONS.md`、`serve.ps1`。
    - 缺少骨架時，先告訴使用者，經同意後依實作文件第一節 2～3 建立骨架，再寫頁面。
 3. 更新既有頁面時，先完整讀過該頁，只改需要改的部分。
 
@@ -51,7 +51,7 @@ description: 建立或更新 C:\3-CPlusPlus\01-知識庫 的一個 HTML 說明�
 
 ## 5. 驗證
 
-1. 在 `01-知識庫` 執行 `serve.ps1`（或 `py -m http.server 8000`）。
+1. 在 `0-知識庫` 執行 `serve.ps1`（或 `py -m http.server 8000`）。
 2. 有瀏覽器工具時：開啟頁面，檢查 console 沒有錯誤、動畫的播放 / 下一步 / 重播都能用，並截圖確認版面。
 3. 沒有瀏覽器工具時：告訴使用者網址，請使用者確認動畫與版面。
 4. 結束後關閉自己啟動的伺服器。

@@ -8,12 +8,18 @@ GeoBim 重構（R0～R4），完成後再做 UI 任務 3（深色主題）。詳
 
 ## 下一步
 
-1. **R0**：在 `C:\3-CPlusPlus` 建立 git 與 `.gitignore`，提交重構前的基準版本（提交前先請使用者確認）。
-2. **R1**：分層目錄（core / view / ui / app）+ CMake 拆成 `geobim_core`、`geobim_view`、`geobim_ui`。
-3. **R2**：圖層抽象化（`MapLayer`）。
-4. **R3**：`ActionManager` + `RibbonBuilder`。
-5. **R4**：資料模型 + Qt Test。
-6. 知識庫骨架（可與重構並行）；內容頁等 R4 完成後再寫。
+R0 已完成（基準 commit `6a5471c`，git repo 在 `C:\3-CPlusPlus`，分支 `main`）。
+
+1. **R1**：分層目錄（core / view / ui / app）+ CMake 拆成 `geobim_core`、`geobim_view`、`geobim_ui`。完成後與 `6a5471c` 比較畫面與行為。
+2. **R2**：圖層抽象化（`MapLayer`）。
+3. **R3**：`ActionManager` + `RibbonBuilder`。
+4. **R4**：資料模型 + Qt Test。
+5. 知識庫骨架（資料夾 `0-知識庫`，可與重構並行）；內容頁等 R4 完成後再寫。
+
+## 待使用者決定
+
+- 是否提交「知識庫改名為 `0-知識庫`」的修改（6 個檔案，尚未提交；預定訊息「R0: 知識庫資料夾改名為 0-知識庫」）。
+- `1-System/1-系統重構.md`（使用者需求原文）仍寫「01-知識庫」，是否要統一。
 
 ## 待人工測試（UI 任務 2）
 
