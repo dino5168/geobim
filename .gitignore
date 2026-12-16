@@ -1,0 +1,15 @@
+# ---- 建置輸出 ----
+build/
+out/
+.vs/
+CMakeUserPresets.json
+
+# ---- 編輯器 / 工具的個人狀態 ----
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.claude/settings.local.json
+.vscode/
+
+# ---- 系統檔 ----
+Thumbs.db
+desktop.ini

@@ -1,0 +1,8 @@
+# 文字檔在 repo 中一律存成 LF，checkout 時依平台轉換
+* text=auto
+
+# 二進位檔
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
