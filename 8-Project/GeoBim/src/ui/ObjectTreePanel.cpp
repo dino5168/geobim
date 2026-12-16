@@ -5,6 +5,8 @@
 #include <QItemSelectionModel>
 #include <QStandardItemModel>
 
+#include <functional>
+
 namespace
 {
 // 項目上存放的資料：物件種類（NodeKind）與在 Project 中的索引
@@ -40,6 +42,77 @@ ObjectTreePanel::ObjectTreePanel(const geobim::Project& project, QWidget* parent
 void ObjectTreePanel::selectRoot()
 {
     setCurrentIndex(m_model->index(0, 0));
+}
+
+QStringList ObjectTreePanel::itemPaths() const
+{
+    QStringList paths;
+    const std::function<void(const QModelIndex&)> visit = [&](const QModelIndex& parent) {
+        for (int r = 0; r < m_model->rowCount(parent); ++r) {
+            const QModelIndex index = m_model->index(r, 0, parent);
+            paths << pathOf(index);
+            visit(index);
+        }
+    };
+    visit({});
+    return paths;
+}
+
+QStringList ObjectTreePanel::findPaths(const QString& path) const
+{
+    QStringList matches;
+    for (const QString& full : itemPaths()) {
+        if (full == path || full.endsWith(QLatin1Char('/') + path)) {
+            matches << full;
+        }
+    }
+    return matches;
+}
+
+bool ObjectTreePanel::selectPath(const QString& fullPath)
+{
+    const QModelIndex index = indexOfPath(fullPath);
+    if (!index.isValid()) {
+        return false;
+    }
+    setCurrentIndex(index);
+    scrollTo(index);
+    return true;
+}
+
+QString ObjectTreePanel::currentPath() const
+{
+    const QModelIndexList selected = selectionModel()->selectedIndexes();
+    return selected.isEmpty() ? QString() : pathOf(selected.first());
+}
+
+QString ObjectTreePanel::pathOf(const QModelIndex& index) const
+{
+    QStringList parts;
+    for (QModelIndex i = index; i.isValid(); i = i.parent()) {
+        parts.prepend(i.data().toString());
+    }
+    return parts.join(QLatin1Char('/'));
+}
+
+QModelIndex ObjectTreePanel::indexOfPath(const QString& fullPath) const
+{
+    QModelIndex current;
+    for (const QString& part : fullPath.split(QLatin1Char('/'))) {
+        QModelIndex next;
+        for (int r = 0; r < m_model->rowCount(current); ++r) {
+            const QModelIndex child = m_model->index(r, 0, current);
+            if (child.data().toString() == part) {
+                next = child;
+                break;
+            }
+        }
+        if (!next.isValid()) {
+            return {};
+        }
+        current = next;
+    }
+    return current;
 }
 
 void ObjectTreePanel::populate()

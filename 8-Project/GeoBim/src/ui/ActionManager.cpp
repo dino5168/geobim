@@ -45,6 +45,18 @@ QAction* ActionManager::action(const char* id) const
     return action;
 }
 
+QAction* ActionManager::find(const QString& id) const
+{
+    return m_actions.value(id);
+}
+
+QStringList ActionManager::ids() const
+{
+    QStringList list = m_actions.keys();
+    list.sort();
+    return list;
+}
+
 QAction* ActionManager::create(const char* id, const QString& text, QStyle::StandardPixmap icon)
 {
     return registerAction(id, new QAction(QApplication::style()->standardIcon(icon), text, this));

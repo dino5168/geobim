@@ -97,6 +97,42 @@ private slots:
         QCOMPARE(propertyValue(*m_props, QStringLiteral("顯示")), QStringLiteral("否"));
     }
 
+    void itemPathsListWholeTree()
+    {
+        const QString root = m_project->name();
+        const QStringList paths = m_tree->itemPaths();
+        QCOMPARE(paths.size(), 9);   // 專案、3 個資料夾、鑽孔點、測試曲面、3 個圖層
+        QCOMPARE(paths.first(), root);
+        QVERIFY(paths.contains(root + QStringLiteral("/圖層/等值線")));
+    }
+
+    void findPathsMatchesSuffix()
+    {
+        const QString contour = m_project->name() + QStringLiteral("/圖層/等值線");
+        QCOMPARE(m_tree->findPaths(QStringLiteral("等值線")), QStringList{ contour });
+        QCOMPARE(m_tree->findPaths(QStringLiteral("圖層/等值線")), QStringList{ contour });
+        QCOMPARE(m_tree->findPaths(contour), QStringList{ contour });
+        QVERIFY(m_tree->findPaths(QStringLiteral("值線")).isEmpty());   // 只比對完整的一段
+        QVERIFY(m_tree->findPaths(QStringLiteral("不存在")).isEmpty());
+    }
+
+    void selectPathUpdatesProperties()
+    {
+        const QString grid = m_project->name() + QStringLiteral("/網格/測試曲面");
+        QVERIFY(m_tree->selectPath(grid));
+        QCOMPARE(m_tree->currentPath(), grid);
+        QCOMPARE(propertyValue(*m_props, QStringLiteral("網格大小")), QStringLiteral("121 × 121"));
+
+        QVERIFY(!m_tree->selectPath(QStringLiteral("不存在/項目")));
+        QCOMPARE(m_tree->currentPath(), grid);   // 選取不變
+    }
+
+    void propertyPanelReadsBackRows()
+    {
+        const PropertyList rows = m_props->properties();
+        QCOMPARE(rows, m_project->properties());
+    }
+
     void projectDeletedBeforePanel()
     {
         // 主視窗解構時專案比面板先刪除：之後的選取變化不能存取已刪除的專案

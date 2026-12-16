@@ -1,13 +1,16 @@
 #include "MainWindow.h"
 
+#include "ScriptBindings.h"
 #include "core/AppInfo.h"
 #include "core/Project.h"
 #include "core/SampleProject.h"
+#include "script/LuaEngine.h"
 #include "ui/ActionIds.h"
 #include "ui/ActionManager.h"
 #include "ui/ObjectTreePanel.h"
 #include "ui/PropertyPanel.h"
 #include "ui/RibbonBuilder.h"
+#include "ui/ScriptOutputPanel.h"
 #include "view/ContourLayer.h"
 #include "view/GridGeometry.h"
 #include "view/MapView.h"
@@ -15,6 +18,11 @@
 #include "view/SurfaceLayer.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHash>
 #include <QLabel>
 #include <QStatusBar>
@@ -35,6 +43,7 @@ MainWindow::MainWindow(QWidget* parent)
     setupActions();
     RibbonBuilder(ribbonBar(), *m_actions).build();
     setupStatusBar();
+    setupScripting();
 }
 
 MainWindow::~MainWindow() = default;
@@ -132,6 +141,15 @@ void MainWindow::setupDocks()
 
     // 左、中、右的初始寬度比例
     m_dockManager->setSplitterSizes(centralArea, { 260, 1000, 300 });
+
+    // 地圖下方：腳本輸出（一開始關閉，執行腳本時自動開啟）。要在設定左右寬度之後加入，
+    // 否則 centralArea 會先被放進上下分割，setSplitterSizes 會套到錯的分割器
+    m_scriptOutput = new ScriptOutputPanel;
+    m_scriptDock   = new ads::CDockWidget(m_dockManager, QStringLiteral("腳本輸出"));
+    m_scriptDock->setWidget(m_scriptOutput);
+    ads::CDockAreaWidget* scriptArea = m_dockManager->addDockWidget(ads::BottomDockWidgetArea, m_scriptDock, centralArea);
+    m_dockManager->setSplitterSizes(scriptArea, { 600, 220 });
+    m_scriptDock->toggleView(false);
 }
 
 // ---- 命令 ----------------------------------------------------------------
@@ -187,6 +205,73 @@ void MainWindow::setupActions()
     addLayerToggle(ActionId::LayerSurface, geobim::SampleProject::kSurfaceLayerId, QStyle::SP_DesktopIcon);
     addLayerToggle(ActionId::LayerContour, geobim::SampleProject::kContourLayerId, QStyle::SP_FileDialogListView);
     addLayerToggle(ActionId::LayerScalarBar, geobim::SampleProject::kScalarBarLayerId, QStyle::SP_FileDialogDetailedView);
+
+    // 工具：腳本
+    m_actions->add(ActionId::ScriptRun, QStringLiteral("執行腳本"), QStyle::SP_MediaPlay, [this] { chooseAndRunScript(); });
+    m_actions->addExisting(ActionId::PanelScriptOutput, m_scriptDock->toggleViewAction(), QStyle::SP_FileDialogInfoView);
+}
+
+// ---- 腳本 ----------------------------------------------------------------
+
+void MainWindow::setupScripting()
+{
+    ScriptContext context;
+    context.project       = m_project.get();
+    context.actions       = m_actions;
+    context.mapView       = m_mapView;
+    context.objectTree    = m_objectTree;
+    context.propertyPanel = m_propertyPanel;
+    context.statusBar     = statusBar();
+    context.coordLabel    = m_coordLabel;
+    context.panels        = {
+        { QString::fromLatin1(ActionId::PanelObjectTree), m_treeDock },
+        { QString::fromLatin1(ActionId::PanelProperty), m_propertyDock },
+        { QString::fromLatin1(ActionId::PanelScriptOutput), m_scriptDock },
+    };
+
+    // 使用者自己的腳本：不套用沙箱（可以讀寫檔案），執行時間上限放寬到 30 秒
+    m_scriptEngine = std::make_unique<geobim::script::LuaEngine>(geobim::script::LuaEngine::Mode::Trusted);
+    m_scriptEngine->setTimeout(30000);
+    ScriptBindings::install(*m_scriptEngine, context);
+
+    m_lastScriptDir = QCoreApplication::applicationDirPath();
+}
+
+void MainWindow::chooseAndRunScript()
+{
+    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("執行腳本"), m_lastScriptDir,
+                                                      QStringLiteral("Lua 腳本 (*.lua);;所有檔案 (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    m_lastScriptDir = QFileInfo(path).absolutePath();
+    runScriptFile(path);
+}
+
+void MainWindow::runScriptFile(const QString& path)
+{
+    const QString name = QFileInfo(path).fileName();
+    m_scriptDock->toggleView(true);
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        m_scriptOutput->appendRun(name, {}, {}, QStringLiteral("無法開啟檔案：%1").arg(QDir::toNativeSeparators(path)));
+        statusBar()->showMessage(QStringLiteral("無法開啟腳本「%1」").arg(name), 5000);
+        return;
+    }
+    QString code = QString::fromUtf8(file.readAll());
+    if (code.startsWith(QChar(0xFEFF))) {
+        code.remove(0, 1);   // UTF-8 BOM
+    }
+
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const auto result = m_scriptEngine->run(code, name);
+    QApplication::restoreOverrideCursor();
+
+    m_scriptOutput->appendRun(name, result.output, result.values, result.error);
+    statusBar()->showMessage(result.ok ? QStringLiteral("腳本「%1」執行完成").arg(name)
+                                       : QStringLiteral("腳本「%1」執行失敗").arg(name),
+                             5000);
 }
 
 // ---- 狀態列 --------------------------------------------------------------

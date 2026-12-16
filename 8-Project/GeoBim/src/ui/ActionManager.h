@@ -33,6 +33,12 @@ public:
     // 依 ID 取得 QAction；ID 不存在時回傳 nullptr（Debug 版會 assert）
     QAction* action(const char* id) const;
 
+    // 依 ID 查詢（給腳本用）；ID 不存在時回傳 nullptr，不 assert
+    QAction* find(const QString& id) const;
+
+    // 所有命令 ID（排序過）
+    QStringList ids() const;
+
 signals:
     void placeholderTriggered(const QString& text);
 

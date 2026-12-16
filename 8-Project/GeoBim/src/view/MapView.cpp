@@ -103,6 +103,16 @@ void MapView::setViewPreset(ViewPreset preset)
     render();
 }
 
+MapView::CameraState MapView::cameraState() const
+{
+    vtkCamera* camera = m_renderer->GetActiveCamera();
+    CameraState state;
+    camera->GetPosition(state.position.data());
+    camera->GetFocalPoint(state.focalPoint.data());
+    camera->GetViewUp(state.viewUp.data());
+    return state;
+}
+
 void MapView::onMouseMove(vtkObject* /*caller*/, unsigned long /*eventId*/, void* /*callData*/)
 {
     const int* pos = m_renderWindow->GetInteractor()->GetEventPosition();

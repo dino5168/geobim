@@ -17,6 +17,7 @@ private:
     void buildDataPage();
     void buildGriddingPage();
     void buildMapPage();
+    void buildToolsPage();
     void buildQuickAccessBar();
 
     SARibbonBar* m_ribbon;

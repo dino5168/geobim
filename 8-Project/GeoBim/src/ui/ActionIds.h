@@ -22,6 +22,10 @@ inline constexpr char ViewSide[]  = "view.side";
 // 檢視：面板開關
 inline constexpr char PanelObjectTree[] = "panel.objectTree";
 inline constexpr char PanelProperty[]   = "panel.property";
+inline constexpr char PanelScriptOutput[] = "panel.scriptOutput";
+
+// 工具：腳本
+inline constexpr char ScriptRun[] = "script.run";
 
 // 資料
 inline constexpr char DataImportPoints[] = "data.importPoints";

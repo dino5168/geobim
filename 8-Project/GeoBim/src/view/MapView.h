@@ -7,6 +7,7 @@
 #include <vtkRenderer.h>
 #include <vtkSmartPointer.h>
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -21,6 +22,13 @@ class MapView : public QVTKOpenGLNativeWidget
 public:
     enum class ViewPreset { Top, Front, Side, Iso };
 
+    struct CameraState
+    {
+        std::array<double, 3> position{};
+        std::array<double, 3> focalPoint{};
+        std::array<double, 3> viewUp{};
+    };
+
     explicit MapView(QWidget* parent = nullptr);
     ~MapView() override;
 
@@ -33,6 +41,7 @@ public:
     // ---- 相機 ----
     void resetCamera();
     void setViewPreset(ViewPreset preset);
+    CameraState cameraState() const;
 
 signals:
     // 滑鼠在可拾取的圖層上時送出世界座標；離開時送出 cursorLeftSurface

@@ -16,6 +16,9 @@ public:
 
     void setProperties(const geobim::PropertyList& properties);
 
+    // 目前顯示的內容（給腳本與測試讀取）
+    geobim::PropertyList properties() const;
+
 private:
     QStandardItemModel* m_model = nullptr;
 };

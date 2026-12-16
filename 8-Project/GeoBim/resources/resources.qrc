@@ -2,5 +2,6 @@
 <RCC version="1.0">
     <qresource prefix="/">
         <file>themes/dark.qss</file>
+        <file alias="scripts/api.lua">../scripts/api.lua</file>
     </qresource>
 </RCC>

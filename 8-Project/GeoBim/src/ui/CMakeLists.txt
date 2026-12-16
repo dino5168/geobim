@@ -9,6 +9,8 @@ add_library(geobim_ui STATIC
     ObjectTreePanel.cpp
     PropertyPanel.h
     PropertyPanel.cpp
+    ScriptOutputPanel.h
+    ScriptOutputPanel.cpp
 )
 
 target_link_libraries(geobim_ui PUBLIC

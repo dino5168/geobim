@@ -20,6 +20,7 @@ void RibbonBuilder::build()
     buildDataPage();
     buildGriddingPage();
     buildMapPage();
+    buildToolsPage();
     buildQuickAccessBar();
 }
 
@@ -68,6 +69,15 @@ void RibbonBuilder::buildMapPage()
     layers->addLargeAction(m_actions.action(ActionId::LayerSurface));
     layers->addLargeAction(m_actions.action(ActionId::LayerContour));
     layers->addLargeAction(m_actions.action(ActionId::LayerScalarBar));
+}
+
+void RibbonBuilder::buildToolsPage()
+{
+    SARibbonCategory* page = m_ribbon->addCategoryPage(QStringLiteral("工具"));
+
+    SARibbonPanel* script = page->addPanel(QStringLiteral("腳本"));
+    script->addLargeAction(m_actions.action(ActionId::ScriptRun));
+    script->addMediumAction(m_actions.action(ActionId::PanelScriptOutput));
 }
 
 void RibbonBuilder::buildQuickAccessBar()

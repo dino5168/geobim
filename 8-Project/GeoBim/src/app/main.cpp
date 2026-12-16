@@ -1,6 +1,8 @@
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QScreen>
 #include <QSurfaceFormat>
+#include <QTimer>
 
 #include <algorithm>
 
@@ -23,6 +25,16 @@ int main(int argc, char* argv[])
     QApplication::setApplicationName(AppInfo::name());
     QApplication::setApplicationVersion(AppInfo::version());
 
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("GeoBim：地質 / BIM 資料的 3D 檢視與網格化工具"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    const QCommandLineOption scriptOption(QStringLiteral("script"),
+                                          QStringLiteral("啟動後執行 Lua 腳本（不套用沙箱），結果顯示在「腳本輸出」面板"),
+                                          QStringLiteral("file"));
+    parser.addOption(scriptOption);
+    parser.process(app);
+
     MainWindow window;
     // 預設 1400×860，但不超過螢幕可用範圍（扣掉工作列）的 90%
     const QRect available = window.screen()->availableGeometry();
@@ -30,6 +42,12 @@ int main(int argc, char* argv[])
                   std::min(860, available.height() * 9 / 10));
     window.move(available.center() - window.rect().center());
     window.show();
+
+    if (parser.isSet(scriptOption)) {
+        // 等視窗顯示後再執行，腳本看到的是完整初始化的畫面
+        const QString path = parser.value(scriptOption);
+        QTimer::singleShot(0, &window, [&window, path] { window.runScriptFile(path); });
+    }
 
     return app.exec();
 }
