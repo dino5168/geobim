@@ -89,10 +89,11 @@ geobim.help()                        --> API 說明文字
 
 ### 安全與限制
 
-- 沙箱：MCP 執行的腳本移除 `os.execute`、`io`、`loadfile`、`dofile`、`require`；使用者從 Ribbon 執行的腳本是否也要限制，見「待確認」。
+- 沙箱：MCP 執行的腳本移除 `os.execute`、`io`、`loadfile`、`dofile`、`require`；使用者從 Ribbon 執行的腳本**不套用沙箱**（可以讀寫檔案）。
 - 逾時：用 `lua_sethook` 計算執行的指令數，超過時間（預設 5 秒）就中止，避免無窮迴圈卡住 UI。
-- 每次 `run_lua` 用新的 Lua 環境，或用同一個環境（可以保留變數），見「待確認」。
-- MCP server 預設關閉，從 Ribbon 開啟；狀態列顯示「MCP：127.0.0.1:8765」。
+- MCP 的 `run_lua` **共用同一個 Lua 環境**（保留上一次的變數）；`geobim.reset()` 清空環境。MCP 的環境與使用者腳本的環境分開（一個有沙箱、一個沒有）。
+- MCP server 預設關閉；從 Ribbon 開關開啟，或用啟動參數 `--mcp` 直接開啟（自動化測試用）。Port 預設 `8765`，可用 `geobim.lua` 或 `--mcp-port <n>` 修改（啟動參數優先）。狀態列顯示「MCP：127.0.0.1:8765」。
+- 設定檔：`geobim.lua`（與執行檔同目錄），用沙箱環境讀取，例如 `mcp = { port = 8765, autostart = false }`。檔案不存在就用預設值。
 
 ---
 
@@ -102,10 +103,10 @@ geobim.help()                        --> API 說明文字
 
 | 步驟 | 內容 | 完成條件 |
 |---|---|---|
-| M0 | 使用者用 Qt Maintenance Tool 加裝 Qt HttpServer；CMake 用 FetchContent 加入 Lua、sol2；`find_package(Qt6 ... HttpServer)` | 建置成功，`windeployqt` 會複製 `Qt6HttpServer.dll` |
+| M0 ✅ | 用 aqtinstall 加裝 Qt HttpServer、WebSockets（本機 Qt 沒有 Maintenance Tool）；`cmake/Scripting.cmake` 加入 Lua 5.4.8（`lua::lua`）、sol2 v3.5.0；`find_package(Qt6 ... Network HttpServer)`；煙霧測試 `tests/deps/` | 建置成功；`tst_lua_smoke`、`tst_httpserver_smoke` 通過。`windeployqt` 複製 `Qt6HttpServer.dll` 改到 M3 確認（GeoBim 要到 M3 才連結 HttpServer） |
 | M1 | `geobim_script`：`LuaEngine`（沙箱、攔截 `print`、逾時、Lua 值轉文字、錯誤 traceback）；Qt Test | `ctest` 通過：正常執行、語法錯誤、執行錯誤、無窮迴圈逾時、沙箱擋下 `os.execute` |
 | M2 | `ScriptBindings`：`geobim.action`、`view`、`layer`、`project`、`ui`；Ribbon 新增「工具」分頁：「執行腳本」（選 `.lua` 檔）、輸出顯示在新的「腳本輸出」Dock 面板 | 從 Ribbon 執行 `scripts/tests/smoke.lua`，輸出正確，畫面跟著改變 |
-| M3 | `geobim_mcp`：`McpServer`（`initialize`、`notifications/initialized`、`tools/list`、`tools/call`、`ping`、檢查 `Origin`）；`run_lua`、`screenshot`；Ribbon「MCP 伺服器」開關；Qt Test 用 `QNetworkAccessManager` 送請求 | `ctest` 通過：初始化、列工具、執行腳本、錯誤的 JSON、不允許的 `Origin` |
+| M3 | `geobim_mcp`：`McpServer`（`initialize`、`notifications/initialized`、`tools/list`、`tools/call`、`ping`、檢查 `Origin`）；`run_lua`、`screenshot`；Ribbon「MCP 伺服器」開關、啟動參數 `--mcp` / `--mcp-port`、讀取 `geobim.lua`；Qt Test 用 `QNetworkAccessManager` 送請求 | `ctest` 通過：初始化、列工具、執行腳本、錯誤的 JSON、不允許的 `Origin` |
 | M4 | Claude Code 連線：`claude mcp add --transport http geobim http://127.0.0.1:8765/mcp`；把 `Progress.md`「待人工測試」能自動化的項目寫成 `scripts/tests/*.lua`；知識庫頁面 | Claude Code 能列出工具、執行 `smoke.lua`、取得截圖；人工測試清單只剩真正需要滑鼠的項目（拖曳 Dock、VTK 滑鼠操作） |
 
 ### 自動化測試能取代的人工測試
@@ -123,10 +124,12 @@ geobim.help()                        --> API 說明文字
 
 ---
 
-## 待確認（實作前再討論）
+## 待確認項目的決定（2026-12-17）
 
-1. Port 固定 `8765`，還是可以在設定檔（`geobim.lua`）修改？
-2. MCP server 預設關閉、從 Ribbon 開啟，還是啟動參數 `--mcp` 開啟（自動化測試比較方便）？
-3. 使用者從 Ribbon 執行的腳本，是否也套用沙箱（不能讀寫檔案）？
-4. 每次 `run_lua` 用新的 Lua 環境，還是保留上一次的變數？
-5. 設定檔是否也改用 Lua（`geobim.lua`），不用 JSON / INI？
+| # | 問題 | 決定 |
+|---|---|---|
+| 1 | Port | 預設 `8765`，可用 `geobim.lua` 或 `--mcp-port` 修改 |
+| 2 | 開啟方式 | 預設關閉；Ribbon 開關與啟動參數 `--mcp` 都可以 |
+| 3 | 使用者腳本沙箱 | 不套用；只有 MCP 收到的腳本套用沙箱 |
+| 4 | Lua 環境 | `run_lua` 保留變數，`geobim.reset()` 清空 |
+| 5 | 設定檔格式 | Lua（`geobim.lua`） |

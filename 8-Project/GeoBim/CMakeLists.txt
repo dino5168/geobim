@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(GeoBim VERSION 0.1.0 LANGUAGES CXX)
+project(GeoBim VERSION 0.1.0 LANGUAGES C CXX)   # C：Lua 原始碼
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,7 +20,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # ---- 相依套件 -------------------------------------------------------------
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Widgets OpenGLWidgets Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Widgets OpenGLWidgets Svg Network HttpServer Test)
 
 find_package(VTK 9.7 REQUIRED COMPONENTS
     CommonCore
@@ -37,6 +37,7 @@ find_package(VTK 9.7 REQUIRED COMPONENTS
 )
 
 include(cmake/Dependencies.cmake)   # SARibbon、Qt Advanced Docking System
+include(cmake/Scripting.cmake)      # Lua 5.4、sol2
 
 # ---- 各層（依賴方向：app → ui → view → core）------------------------------
 

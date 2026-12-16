@@ -22,6 +22,7 @@
 - Windows 11、PowerShell 7；只有 Visual Studio Community 2026（MSVC 14.52），VS 2022 已移除。
 - Qt 6.8.3：`C:\Qt\6.8.3\msvc2022_64`；VTK 9.7.2（只有 Release，含 Qt 模組）：`C:\dev\vtk-9.7.2`。
 - GeoBim 建置：`cmake --preset vs2026` → `cmake --build --preset relwithdebinfo`（不提供 Debug，因為 VTK 只有 Release 版）。
+- GeoBim 測試：`ctest --preset relwithdebinfo`（或 `release`），測試在 `8-Project/GeoBim/tests/`（Qt Test）。
 - 產生器用 `Visual Studio 18 2026`，不用 PATH 上 MinGW 的 Ninja。
 - 版本控制：整個工作區一個 git repo（`C:\3-CPlusPlus`，分支 `main`）；提交前先請使用者確認。
 - 遠端 `origin`：https://github.com/dino5168/geobim（push 會上傳整個工作區，含文件與筆記）。
