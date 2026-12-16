@@ -3,7 +3,11 @@
 #include "core/AppInfo.h"
 #include "ui/ObjectTreePanel.h"
 #include "ui/PropertyPanel.h"
+#include "view/ContourLayer.h"
 #include "view/MapView.h"
+#include "view/ScalarBarLayer.h"
+#include "view/SurfaceLayer.h"
+#include "view/TestSurface.h"
 
 #include <QAction>
 #include <QLabel>
@@ -18,6 +22,16 @@
 #include <DockManager.h>
 #include <DockWidget.h>
 
+namespace
+{
+// 地圖圖層 ID（Ribbon「地圖 → 圖層」的開關用）
+const QString kSurfaceLayerId   = QStringLiteral("surface");
+const QString kContourLayerId   = QStringLiteral("contour");
+const QString kScalarBarLayerId = QStringLiteral("scalarBar");
+
+constexpr int kContourIntervals = 12;
+}  // namespace
+
 MainWindow::MainWindow(QWidget* parent)
     : SARibbonMainWindow(parent)
 {
@@ -29,6 +43,18 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 MainWindow::~MainWindow() = default;
+
+// ---- 地圖圖層 -------------------------------------------------------------
+
+void MainWindow::setupMapLayers()
+{
+    // 目前用測試曲面；R4 之後改由資料模型提供
+    const TestSurface data = buildTestSurface();
+    m_mapView->addLayer(std::make_unique<SurfaceLayer>(kSurfaceLayerId, data.surface, data.lut, data.zMin, data.zMax));
+    m_mapView->addLayer(std::make_unique<ContourLayer>(kContourLayerId, data.surface, data.zMin, data.zMax, kContourIntervals));
+    m_mapView->addLayer(std::make_unique<ScalarBarLayer>(kScalarBarLayerId, data.lut, "Z"));
+    m_mapView->resetCamera();
+}
 
 // ---- 停靠面板 -------------------------------------------------------------
 
@@ -43,6 +69,7 @@ void MainWindow::setupDocks()
 
     // 中央：VTK 地圖視圖（不能被關閉、移動或浮動）
     m_mapView  = new MapView;
+    setupMapLayers();
     m_viewDock = new ads::CDockWidget(m_dockManager, QStringLiteral("地圖視圖"));
     m_viewDock->setWidget(m_mapView, ads::CDockWidget::ForceNoScrollArea);  // OpenGL 視圖不能包在捲動區裡
     m_viewDock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
@@ -148,17 +175,18 @@ void MainWindow::setupRibbon()
     {
         QString text;
         QStyle::StandardPixmap icon;
-        void (MapView::*setter)(bool);
+        QString layerId;
     } layers[] = {
-        { QStringLiteral("色彩填色"), QStyle::SP_DesktopIcon, &MapView::setColorFillVisible },
-        { QStringLiteral("等值線"), QStyle::SP_FileDialogListView, &MapView::setContoursVisible },
-        { QStringLiteral("色階圖例"), QStyle::SP_FileDialogDetailedView, &MapView::setScalarBarVisible },
+        { QStringLiteral("色彩填色"), QStyle::SP_DesktopIcon, kSurfaceLayerId },
+        { QStringLiteral("等值線"), QStyle::SP_FileDialogListView, kContourLayerId },
+        { QStringLiteral("色階圖例"), QStyle::SP_FileDialogDetailedView, kScalarBarLayerId },
     };
     for (const auto& layer : layers) {
         QAction* action = createAction(layer.text, layer.icon);
         action->setCheckable(true);
         action->setChecked(true);
-        connect(action, &QAction::toggled, m_mapView, layer.setter);
+        const QString layerId = layer.layerId;
+        connect(action, &QAction::toggled, m_mapView, [this, layerId](bool on) { m_mapView->setLayerVisible(layerId, on); });
         layerPanel->addLargeAction(action);
     }
 

@@ -1,5 +1,15 @@
 # geobim_view：VTK 地圖視圖與圖層。依賴 core、Qt Widgets/OpenGL、VTK
 add_library(geobim_view STATIC
+    MapStyle.h
+    MapLayer.h
+    SurfaceLayer.h
+    SurfaceLayer.cpp
+    ContourLayer.h
+    ContourLayer.cpp
+    ScalarBarLayer.h
+    ScalarBarLayer.cpp
+    TestSurface.h
+    TestSurface.cpp
     MapView.h
     MapView.cpp
 )

@@ -2,16 +2,18 @@
 
 #include <QVTKOpenGLNativeWidget.h>
 
-#include <vtkActor.h>
 #include <vtkCellPicker.h>
 #include <vtkGenericOpenGLRenderWindow.h>
 #include <vtkRenderer.h>
-#include <vtkScalarBarActor.h>
 #include <vtkSmartPointer.h>
 
+#include <memory>
+#include <vector>
+
+class MapLayer;
 class vtkObject;
 
-// 中央的 VTK 地圖視圖：目前顯示測試曲面 z = sin(x)·cos(y)，含色彩填色、等值線與色階圖例
+// 中央的 VTK 地圖視圖：只管理圖層清單與相機，圖層內容由各 MapLayer 負責
 class MapView : public QVTKOpenGLNativeWidget
 {
     Q_OBJECT
@@ -22,28 +24,28 @@ public:
     explicit MapView(QWidget* parent = nullptr);
     ~MapView() override;
 
+    // ---- 圖層 ----
+    // 加入圖層（依加入順序繪製）；圖層的 pickableProps 會加入滑鼠拾取清單
+    MapLayer* addLayer(std::unique_ptr<MapLayer> layer);
+    MapLayer* layer(const QString& id) const;
+    void setLayerVisible(const QString& id, bool visible);
+
+    // ---- 相機 ----
     void resetCamera();
     void setViewPreset(ViewPreset preset);
 
-    void setColorFillVisible(bool visible);
-    void setContoursVisible(bool visible);
-    void setScalarBarVisible(bool visible);
-
 signals:
-    // 滑鼠在曲面上時送出世界座標；離開曲面時送出 cursorLeftSurface
+    // 滑鼠在可拾取的圖層上時送出世界座標；離開時送出 cursorLeftSurface
     void cursorWorldPositionChanged(double x, double y, double z);
     void cursorLeftSurface();
 
 private:
-    void buildTestSurface();
     void onMouseMove(vtkObject* caller, unsigned long eventId, void* callData);
     void render();
 
     vtkSmartPointer<vtkGenericOpenGLRenderWindow> m_renderWindow;
     vtkSmartPointer<vtkRenderer> m_renderer;
-    vtkSmartPointer<vtkActor> m_surfaceActor;
-    vtkSmartPointer<vtkActor> m_contourActor;
-    vtkSmartPointer<vtkScalarBarActor> m_scalarBar;
     vtkSmartPointer<vtkCellPicker> m_picker;
+    std::vector<std::unique_ptr<MapLayer>> m_layers;
     unsigned long m_mouseMoveObserver = 0;
 };

@@ -25,6 +25,7 @@ public:
     ~MainWindow() override;
 
 private:
+    void setupMapLayers();
     void setupDocks();
     void setupRibbon();
     void setupStatusBar();
