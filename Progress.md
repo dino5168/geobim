@@ -11,7 +11,7 @@ GeoBim 重構 R0～R4 完成並提交；接著是 MCP Server（`2-Tasks/2-McpSer
 R0～R4 已提交並 push 到 `origin`（https://github.com/dino5168/geobim）；R4 `ac58a50`，`ctest` 4/4 通過（細節見 `History/2026-12.md`）。
 
 1. **人工測試 R3 + R4**（見下方）。
-2. **MCP Server**：計畫在 `2-Tasks/2-McpServer-實作.md`（步驟 M0～M4，5 項待確認已於 12-17 決定）。**M0 完成**（Lua 5.4.8 + sol2 v3.5.0 + Qt HttpServer，`ctest` 6/6，尚未提交）；下一步 M1 `LuaEngine`。
+2. **MCP Server**：計畫在 `2-Tasks/2-McpServer-實作.md`（步驟 M0～M4，5 項待確認已於 12-17 決定）。M0 已提交 `97a584f`；**M1 完成**（`geobim_script`：`LuaEngine` + `LuaFormat`，`ctest` 7/7，尚未提交）；下一步 M2 `ScriptBindings` + Ribbon「執行腳本」。
 3. 知識庫骨架（`0-知識庫` 目前是空的）與第一批內容頁（架構、資料模型、VTK 管線、建置與測試）。
 
 ## 待使用者決定
