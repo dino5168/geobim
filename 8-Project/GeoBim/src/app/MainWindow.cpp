@@ -4,6 +4,8 @@
 #include "core/AppInfo.h"
 #include "core/Project.h"
 #include "core/SampleProject.h"
+#include "mcp/McpServer.h"
+#include "mcp/McpTools.h"
 #include "script/LuaEngine.h"
 #include "ui/ActionIds.h"
 #include "ui/ActionManager.h"
@@ -19,12 +21,15 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHash>
 #include <QLabel>
+#include <QPixmap>
+#include <QSignalBlocker>
 #include <QStatusBar>
 
 #include <DockAreaWidget.h>
@@ -209,6 +214,10 @@ void MainWindow::setupActions()
     // 工具：腳本
     m_actions->add(ActionId::ScriptRun, QStringLiteral("執行腳本"), QStyle::SP_MediaPlay, [this] { chooseAndRunScript(); });
     m_actions->addExisting(ActionId::PanelScriptOutput, m_scriptDock->toggleViewAction(), QStyle::SP_FileDialogInfoView);
+
+    // 工具：MCP 伺服器（讓 Claude Code 等 AI 工具透過 Lua 操作 GeoBim）
+    m_actions->addToggle(ActionId::McpServer, QStringLiteral("MCP 伺服器"), QStyle::SP_DriveNetIcon, false,
+                         [this](bool on) { onMcpToggled(on); });
 }
 
 // ---- 腳本 ----------------------------------------------------------------
@@ -235,6 +244,85 @@ void MainWindow::setupScripting()
     ScriptBindings::install(*m_scriptEngine, context);
 
     m_lastScriptDir = QCoreApplication::applicationDirPath();
+
+    // MCP：AI 送來的腳本在另一個沙箱環境執行（不能讀寫檔案），和使用者腳本的變數互不影響
+    m_mcpEngine = std::make_unique<geobim::script::LuaEngine>(geobim::script::LuaEngine::Mode::Sandboxed);
+    ScriptBindings::install(*m_mcpEngine, context);
+
+    m_mcp = std::make_unique<geobim::mcp::McpServer>(QStringLiteral("geobim"), AppInfo::version());
+    m_mcp->setInstructions(QStringLiteral(
+        "GeoBim 是地質 / BIM 資料的 3D 檢視與網格化程式。用 run_lua 執行 Lua 腳本操作程式"
+        "（geobim.help() 回傳完整 API），用 screenshot 取得畫面確認結果。"));
+    m_mcp->addTool(geobim::mcp::makeRunLuaTool(*m_mcpEngine, ScriptBindings::apiReference()));
+
+    geobim::mcp::McpTool screenshot;
+    screenshot.name        = QStringLiteral("screenshot");
+    screenshot.description = QStringLiteral(
+        "擷取 GeoBim 的畫面，回傳 PNG。從程式內部擷取（QWidget::grab），不會拍到其他視窗，視窗被遮住也可以。"
+        "target = \"window\"（預設，整個主視窗）或 \"map\"（只有 3D 地圖視圖）。");
+    screenshot.params  = { { QStringLiteral("target"), QStringLiteral("\"window\" 或 \"map\"，預設 \"window\""), false } };
+    screenshot.handler = [this](const QVariantMap& arguments) {
+        const QString target = arguments.value(QStringLiteral("target"), QStringLiteral("window")).toString();
+        QWidget* widget      = nullptr;
+        if (target == QLatin1String("window")) {
+            widget = this;
+        } else if (target == QLatin1String("map")) {
+            widget = m_mapView;
+        } else {
+            return geobim::mcp::McpToolResult{
+                { geobim::mcp::McpContent::fromText(QStringLiteral("未知的 target「%1」，可用 window 或 map").arg(target)) },
+                true };
+        }
+        const QPixmap pixmap = widget->grab();
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        pixmap.save(&buffer, "PNG");
+        return geobim::mcp::McpToolResult{
+            { geobim::mcp::McpContent::fromImage(png, QStringLiteral("image/png")),
+              geobim::mcp::McpContent::fromText(QStringLiteral("%1 × %2 像素").arg(pixmap.width()).arg(pixmap.height())) } };
+    };
+    m_mcp->addTool(screenshot);
+
+    // 狀態列右側顯示 MCP 位址（只在開啟時）
+    m_mcpLabel = new QLabel;
+    m_mcpLabel->setVisible(false);
+    statusBar()->insertPermanentWidget(0, m_mcpLabel);
+    connect(m_mcp.get(), &geobim::mcp::McpServer::runningChanged, this, [this](bool running) {
+        m_mcpLabel->setText(QStringLiteral("MCP：127.0.0.1:%1").arg(m_mcp->port()));
+        m_mcpLabel->setToolTip(m_mcp->url());
+        m_mcpLabel->setVisible(running);
+    });
+}
+
+void MainWindow::setMcpPort(quint16 port)
+{
+    m_mcpPort = port;
+}
+
+bool MainWindow::setMcpEnabled(bool enabled)
+{
+    m_actions->action(ActionId::McpServer)->setChecked(enabled);   // 透過開關，Ribbon 狀態才會一致
+    return m_mcp->isRunning() == enabled;
+}
+
+void MainWindow::onMcpToggled(bool on)
+{
+    if (!on) {
+        // 只停止接受請求，不刪除伺服器：關閉的命令可能正是透過 MCP 送來的
+        m_mcp->stop();
+        statusBar()->showMessage(QStringLiteral("MCP 伺服器已關閉"), 3000);
+        return;
+    }
+    if (!m_mcp->start(m_mcpPort)) {
+        statusBar()->showMessage(
+            QStringLiteral("MCP 伺服器無法啟動（127.0.0.1:%1）：%2").arg(m_mcpPort).arg(m_mcp->errorString()), 10000);
+        QAction* action = m_actions->action(ActionId::McpServer);
+        const QSignalBlocker blocker(action);
+        action->setChecked(false);
+        return;
+    }
+    statusBar()->showMessage(QStringLiteral("MCP 伺服器已開啟：%1").arg(m_mcp->url()), 5000);
 }
 
 void MainWindow::chooseAndRunScript()

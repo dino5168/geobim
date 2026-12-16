@@ -5,10 +5,12 @@ add_executable(GeoBim WIN32
     MainWindow.cpp
     ScriptBindings.h
     ScriptBindings.cpp
+    AppConfig.h
+    AppConfig.cpp
     "${PROJECT_SOURCE_DIR}/resources/resources.qrc"
 )
 
-target_link_libraries(GeoBim PRIVATE geobim_ui geobim_script)
+target_link_libraries(GeoBim PRIVATE geobim_ui geobim_script geobim_mcp)
 
 # main.cpp 會用到 VTK 的標頭（QVTKOpenGLNativeWidget），同樣需要模組註冊
 vtk_module_autoinit(TARGETS GeoBim MODULES ${VTK_LIBRARIES})

@@ -43,6 +43,7 @@ include(cmake/Scripting.cmake)      # Lua 5.4、sol2
 
 add_subdirectory(src/core)
 add_subdirectory(src/script)
+add_subdirectory(src/mcp)
 add_subdirectory(src/view)
 add_subdirectory(src/ui)
 add_subdirectory(src/app)

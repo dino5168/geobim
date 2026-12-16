@@ -24,8 +24,9 @@ inline constexpr char PanelObjectTree[] = "panel.objectTree";
 inline constexpr char PanelProperty[]   = "panel.property";
 inline constexpr char PanelScriptOutput[] = "panel.scriptOutput";
 
-// 工具：腳本
+// 工具：腳本、MCP 伺服器
 inline constexpr char ScriptRun[] = "script.run";
+inline constexpr char McpServer[] = "mcp.server";
 
 // 資料
 inline constexpr char DataImportPoints[] = "data.importPoints";

@@ -78,6 +78,9 @@ void RibbonBuilder::buildToolsPage()
     SARibbonPanel* script = page->addPanel(QStringLiteral("腳本"));
     script->addLargeAction(m_actions.action(ActionId::ScriptRun));
     script->addMediumAction(m_actions.action(ActionId::PanelScriptOutput));
+
+    SARibbonPanel* mcp = page->addPanel(QStringLiteral("AI 連線"));
+    mcp->addLargeAction(m_actions.action(ActionId::McpServer));
 }
 
 void RibbonBuilder::buildQuickAccessBar()

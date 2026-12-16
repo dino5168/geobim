@@ -36,10 +36,10 @@ for _, id in ipairs({ "file.new", "file.open", "file.save", "edit.undo", "edit.r
                       "view.reset", "view.top", "view.front", "view.side",
                       "panel.objectTree", "panel.property", "panel.scriptOutput",
                       "data.importPoints", "data.importIfc", "grid.create", "grid.settings",
-                      "layer.surface", "layer.contour", "layer.scalarBar", "script.run" }) do
+                      "layer.surface", "layer.contour", "layer.scalarBar", "script.run", "mcp.server" }) do
   check("命令存在 " .. id, contains(ids, id))
 end
-check("命令數量", #ids == 20, #ids)
+check("命令數量", #ids == 21, #ids)
 check("命令文字", geobim.action.info("view.top").text == "上視圖", geobim.action.info("view.top").text)
 
 -- 尚未實作的命令：狀態列顯示「尚未實作」

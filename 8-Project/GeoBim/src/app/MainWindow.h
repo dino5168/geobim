@@ -18,6 +18,10 @@ namespace script
 {
 class LuaEngine;
 }
+namespace mcp
+{
+class McpServer;
+}
 }  // namespace geobim
 
 namespace ads
@@ -38,6 +42,11 @@ public:
     // 執行 Lua 腳本檔（不套用沙箱），結果顯示在「腳本輸出」面板
     void runScriptFile(const QString& path);
 
+    // MCP 伺服器的 port（下次開啟時使用）
+    void setMcpPort(quint16 port);
+    // 開啟 / 關閉 MCP 伺服器（同步 Ribbon 開關）；回傳是否成功
+    bool setMcpEnabled(bool enabled);
+
 private:
     void setupMapLayers();
     void setupDocks();
@@ -45,12 +54,17 @@ private:
     void setupStatusBar();
     void setupScripting();
     void chooseAndRunScript();
+    void onMcpToggled(bool on);
 
     // 注意：成員會在 QWidget 刪除子元件（面板）之前解構，參照專案的面板要能處理專案已不存在
     std::unique_ptr<geobim::Project> m_project;
     // 使用者腳本的 Lua 環境（Trusted）。宣告在專案之後：先解構，綁定不會留下指向已刪除物件的指標
     std::unique_ptr<geobim::script::LuaEngine> m_scriptEngine;
     QString m_lastScriptDir;
+    // MCP 用的 Lua 環境（Sandboxed）與伺服器。伺服器宣告在後：先解構，不會再呼叫已刪除的 Lua 環境
+    std::unique_ptr<geobim::script::LuaEngine> m_mcpEngine;
+    std::unique_ptr<geobim::mcp::McpServer> m_mcp;
+    quint16 m_mcpPort = 8765;
 
     ads::CDockManager* m_dockManager = nullptr;
     ads::CDockWidget* m_viewDock     = nullptr;
@@ -64,4 +78,5 @@ private:
     PropertyPanel* m_propertyPanel    = nullptr;
     ScriptOutputPanel* m_scriptOutput = nullptr;
     QLabel* m_coordLabel              = nullptr;
+    QLabel* m_mcpLabel                = nullptr;
 };
