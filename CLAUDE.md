@@ -24,6 +24,7 @@
 - GeoBim 建置：`cmake --preset vs2026` → `cmake --build --preset relwithdebinfo`（不提供 Debug，因為 VTK 只有 Release 版）。
 - 產生器用 `Visual Studio 18 2026`，不用 PATH 上 MinGW 的 Ninja。
 - 版本控制：整個工作區一個 git repo（`C:\3-CPlusPlus`，分支 `main`）；提交前先請使用者確認。
+- 遠端 `origin`：https://github.com/dino5168/geobim（push 會上傳整個工作區，含文件與筆記）。
 - Windows PowerShell 5.1 執行含中文的 `.ps1` 時，檔案要存成含 BOM 的 UTF-8。
 
 ## 規則
