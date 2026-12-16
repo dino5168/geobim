@@ -1,5 +1,10 @@
-# geobim_ui：Qt Widgets 面板（物件樹、屬性表；之後加入 RibbonBuilder 等）。依賴 view、SARibbon、Qt ADS
+# geobim_ui：Qt Widgets 面板、命令管理與 Ribbon 排版。依賴 view、SARibbon、Qt ADS
 add_library(geobim_ui STATIC
+    ActionIds.h
+    ActionManager.h
+    ActionManager.cpp
+    RibbonBuilder.h
+    RibbonBuilder.cpp
     ObjectTreePanel.h
     ObjectTreePanel.cpp
     PropertyPanel.h
