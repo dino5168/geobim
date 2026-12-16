@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Property.h"
+
 #include <QTableView>
 
 class QStandardItemModel;
@@ -12,8 +14,7 @@ class PropertyPanel : public QTableView
 public:
     explicit PropertyPanel(QWidget* parent = nullptr);
 
-    // properties 的格式為 [名稱1, 值1, 名稱2, 值2, ...]
-    void setProperties(const QStringList& properties);
+    void setProperties(const geobim::PropertyList& properties);
 
 private:
     QStandardItemModel* m_model = nullptr;

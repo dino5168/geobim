@@ -2,6 +2,18 @@
 add_library(geobim_core STATIC
     AppInfo.h
     AppInfo.cpp
+    Property.h
+    Property.cpp
+    Grid.h
+    Grid.cpp
+    Dataset.h
+    Dataset.cpp
+    Layer.h
+    Layer.cpp
+    Project.h
+    Project.cpp
+    SampleProject.h
+    SampleProject.cpp
 )
 
 # 各層一律用「層名/檔名」引用標頭，例如 #include "core/AppInfo.h"

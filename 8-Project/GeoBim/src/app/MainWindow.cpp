@@ -1,18 +1,21 @@
 #include "MainWindow.h"
 
 #include "core/AppInfo.h"
+#include "core/Project.h"
+#include "core/SampleProject.h"
 #include "ui/ActionIds.h"
 #include "ui/ActionManager.h"
 #include "ui/ObjectTreePanel.h"
 #include "ui/PropertyPanel.h"
 #include "ui/RibbonBuilder.h"
 #include "view/ContourLayer.h"
+#include "view/GridGeometry.h"
 #include "view/MapView.h"
 #include "view/ScalarBarLayer.h"
 #include "view/SurfaceLayer.h"
-#include "view/TestSurface.h"
 
 #include <QAction>
+#include <QHash>
 #include <QLabel>
 #include <QStatusBar>
 
@@ -20,20 +23,13 @@
 #include <DockManager.h>
 #include <DockWidget.h>
 
-namespace
-{
-// 地圖圖層 ID（「地圖 → 圖層」的開關命令用）
-const QString kSurfaceLayerId   = QStringLiteral("surface");
-const QString kContourLayerId   = QStringLiteral("contour");
-const QString kScalarBarLayerId = QStringLiteral("scalarBar");
-
-constexpr int kContourIntervals = 12;
-}  // namespace
-
 MainWindow::MainWindow(QWidget* parent)
     : SARibbonMainWindow(parent)
 {
     setWindowTitle(AppInfo::name());
+
+    // 尚未有開啟 / 匯入功能前，使用範例專案
+    m_project = geobim::SampleProject::create();
 
     setupDocks();
     setupActions();
@@ -47,11 +43,53 @@ MainWindow::~MainWindow() = default;
 
 void MainWindow::setupMapLayers()
 {
-    // 目前用測試曲面；R4 之後改由資料模型提供
-    const TestSurface data = buildTestSurface();
-    m_mapView->addLayer(std::make_unique<SurfaceLayer>(kSurfaceLayerId, data.surface, data.lut, data.zMin, data.zMax));
-    m_mapView->addLayer(std::make_unique<ContourLayer>(kContourLayerId, data.surface, data.zMin, data.zMax, kContourIntervals));
-    m_mapView->addLayer(std::make_unique<ScalarBarLayer>(kScalarBarLayerId, data.lut, "Z"));
+    // 每個網格只轉換一次 VTK 資料，多個圖層共用（同一網格的曲面、等值線、圖例用同一個色階）
+    struct GridVtk
+    {
+        vtkSmartPointer<vtkPolyData> surface;
+        vtkSmartPointer<vtkLookupTable> lut;
+        geobim::Range z;
+    };
+    QHash<QString, GridVtk> cache;
+    const auto vtkOf = [&](const geobim::Grid& grid) -> const GridVtk& {
+        auto it = cache.find(grid.name());
+        if (it == cache.end()) {
+            const geobim::Range z = grid.zRange();
+            it = cache.insert(grid.name(), { GridGeometry::toPolyData(grid), GridGeometry::elevationLut(z.min, z.max), z });
+        }
+        return *it;
+    };
+
+    // 依專案的圖層描述建立 VTK 圖層（依專案中的順序繪製）
+    for (int i = 0; i < m_project->layerCount(); ++i) {
+        const geobim::Layer& layer = m_project->layer(i);
+        const geobim::Grid* grid   = m_project->findGrid(layer.gridName());
+        if (!grid) {
+            qWarning("圖層 %s 的網格 %s 不存在", qUtf8Printable(layer.id()), qUtf8Printable(layer.gridName()));
+            continue;
+        }
+        const GridVtk& data = vtkOf(*grid);
+
+        std::unique_ptr<MapLayer> mapLayer;
+        switch (layer.kind()) {
+        case geobim::LayerKind::Surface:
+            mapLayer = std::make_unique<SurfaceLayer>(layer.id(), data.surface, data.lut, data.z.min, data.z.max);
+            break;
+        case geobim::LayerKind::Contour:
+            mapLayer = std::make_unique<ContourLayer>(layer.id(), data.surface, data.z.min, data.z.max,
+                                                      layer.contourIntervals());
+            break;
+        case geobim::LayerKind::ScalarBar:
+            mapLayer = std::make_unique<ScalarBarLayer>(layer.id(), data.lut, "Z");
+            break;
+        }
+        mapLayer->setVisible(layer.isVisible());
+        m_mapView->addLayer(std::move(mapLayer));
+    }
+
+    // 專案的圖層顯示改變時（來自 Ribbon 開關或之後的其他來源），同步到地圖
+    connect(m_project.get(), &geobim::Project::layerVisibilityChanged, m_mapView, &MapView::setLayerVisible);
+
     m_mapView->resetCamera();
 }
 
@@ -77,7 +115,7 @@ void MainWindow::setupDocks()
     ads::CDockAreaWidget* centralArea = m_dockManager->setCentralWidget(m_viewDock);
 
     // 物件樹選取改變時，屬性表顯示該項目的屬性；連接之後才選取根節點，屬性表才有初始內容
-    m_objectTree    = new ObjectTreePanel;
+    m_objectTree    = new ObjectTreePanel(*m_project);
     m_propertyPanel = new PropertyPanel;
     connect(m_objectTree, &ObjectTreePanel::currentPropertiesChanged, m_propertyPanel, &PropertyPanel::setProperties);
     m_objectTree->selectRoot();
@@ -132,16 +170,23 @@ void MainWindow::setupActions()
     m_actions->addPlaceholder(ActionId::GridCreate, QStringLiteral("建立網格"), QStyle::SP_FileDialogContentsView);
     m_actions->addPlaceholder(ActionId::GridSettings, QStringLiteral("網格設定"), QStyle::SP_FileDialogInfoView);
 
-    // 地圖：圖層開關
-    const auto layerToggle = [this](const QString& layerId) {
-        return [this, layerId](bool on) { m_mapView->setLayerVisible(layerId, on); };
+    // 地圖：圖層開關。開關改的是專案的圖層狀態，地圖與屬性表透過 layerVisibilityChanged 同步
+    const auto addLayerToggle = [this](const char* actionId, const QString& layerId, QStyle::StandardPixmap icon) {
+        const geobim::Layer* layer = m_project->findLayer(layerId);
+        Q_ASSERT(layer);
+        QAction* action = m_actions->addToggle(actionId, layer->name(), icon, layer->isVisible(),
+                                               [this, layerId](bool on) { m_project->setLayerVisible(layerId, on); });
+        // 圖層狀態從其他地方改變時，開關也要跟著（setChecked 狀態相同時不會再觸發）
+        connect(m_project.get(), &geobim::Project::layerVisibilityChanged, action,
+                [action, layerId](const QString& id, bool visible) {
+                    if (id == layerId) {
+                        action->setChecked(visible);
+                    }
+                });
     };
-    m_actions->addToggle(ActionId::LayerSurface, QStringLiteral("色彩填色"), QStyle::SP_DesktopIcon, true,
-                         layerToggle(kSurfaceLayerId));
-    m_actions->addToggle(ActionId::LayerContour, QStringLiteral("等值線"), QStyle::SP_FileDialogListView, true,
-                         layerToggle(kContourLayerId));
-    m_actions->addToggle(ActionId::LayerScalarBar, QStringLiteral("色階圖例"), QStyle::SP_FileDialogDetailedView, true,
-                         layerToggle(kScalarBarLayerId));
+    addLayerToggle(ActionId::LayerSurface, geobim::SampleProject::kSurfaceLayerId, QStyle::SP_DesktopIcon);
+    addLayerToggle(ActionId::LayerContour, geobim::SampleProject::kContourLayerId, QStyle::SP_FileDialogListView);
+    addLayerToggle(ActionId::LayerScalarBar, geobim::SampleProject::kScalarBarLayerId, QStyle::SP_FileDialogDetailedView);
 }
 
 // ---- 狀態列 --------------------------------------------------------------

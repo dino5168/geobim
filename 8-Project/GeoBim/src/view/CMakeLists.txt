@@ -8,8 +8,8 @@ add_library(geobim_view STATIC
     ContourLayer.cpp
     ScalarBarLayer.h
     ScalarBarLayer.cpp
-    TestSurface.h
-    TestSurface.cpp
+    GridGeometry.h
+    GridGeometry.cpp
     MapView.h
     MapView.cpp
 )

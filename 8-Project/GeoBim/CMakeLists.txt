@@ -20,7 +20,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 # ---- 相依套件 -------------------------------------------------------------
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Widgets OpenGLWidgets Svg)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Widgets OpenGLWidgets Svg Test)
 
 find_package(VTK 9.7 REQUIRED COMPONENTS
     CommonCore
@@ -44,5 +44,10 @@ add_subdirectory(src/core)
 add_subdirectory(src/view)
 add_subdirectory(src/ui)
 add_subdirectory(src/app)
+
+# ---- 單元測試（Qt Test，用 ctest 執行）-------------------------------------
+
+enable_testing()
+add_subdirectory(tests)
 
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT GeoBim)

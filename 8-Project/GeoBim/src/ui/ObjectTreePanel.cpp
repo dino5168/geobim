@@ -1,16 +1,26 @@
 #include "ui/ObjectTreePanel.h"
 
+#include "core/Project.h"
+
 #include <QItemSelectionModel>
 #include <QStandardItemModel>
 
 namespace
 {
-// 每個項目的屬性存在 item data，格式為 [名稱1, 值1, 名稱2, 值2, ...]
-constexpr int kPropertiesRole = Qt::UserRole + 1;
+// 項目上存放的資料：物件種類（NodeKind）與在 Project 中的索引
+constexpr int kKindRole  = Qt::UserRole + 1;
+constexpr int kIndexRole = Qt::UserRole + 2;
+
+geobim::PropertyList folderProperties(int count)
+{
+    return { { QStringLiteral("類型"), QStringLiteral("資料夾") },
+             { QStringLiteral("項目數"), QString::number(count) } };
+}
 }  // namespace
 
-ObjectTreePanel::ObjectTreePanel(QWidget* parent)
+ObjectTreePanel::ObjectTreePanel(const geobim::Project& project, QWidget* parent)
     : QTreeView(parent)
+    , m_project(&project)
 {
     m_model = new QStandardItemModel(this);
     populate();
@@ -20,9 +30,11 @@ ObjectTreePanel::ObjectTreePanel(QWidget* parent)
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     expandAll();
 
-    connect(selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex& current) {
-        emit currentPropertiesChanged(current.data(kPropertiesRole).toStringList());
-    });
+    setSelectionMode(QAbstractItemView::SingleSelection);
+    // 監聽選取而不是 currentChanged：滑鼠、鍵盤與 UI Automation 的選取都會觸發
+    connect(selectionModel(), &QItemSelectionModel::selectionChanged, this, &ObjectTreePanel::emitCurrentProperties);
+    // 圖層顯示切換後，若正在看該圖層（或專案），屬性表要更新「顯示」欄
+    connect(&project, &geobim::Project::layerVisibilityChanged, this, &ObjectTreePanel::emitCurrentProperties);
 }
 
 void ObjectTreePanel::selectRoot()
@@ -32,46 +44,57 @@ void ObjectTreePanel::selectRoot()
 
 void ObjectTreePanel::populate()
 {
-    QStandardItem* root = m_model->invisibleRootItem();
+    const geobim::Project& p = *m_project;
+    QStandardItem* root    = m_model->invisibleRootItem();
+    QStandardItem* project = addItem(root, p.name(), QStyle::SP_DirHomeIcon, NodeKind::Project);
 
-    // 假資料：之後由實際的專案資料取代
-    QStandardItem* project = addItem(root, QStringLiteral("GeoBim 範例專案"), QStyle::SP_DirHomeIcon,
-        { QStringLiteral("名稱"), QStringLiteral("GeoBim 範例專案"),
-          QStringLiteral("座標系統"), QStringLiteral("TWD97 / TM2（假資料）"),
-          QStringLiteral("長度單位"), QStringLiteral("公尺") });
+    QStandardItem* datasets = addItem(project, QStringLiteral("資料"), QStyle::SP_DirIcon, NodeKind::DatasetFolder);
+    for (int i = 0; i < p.datasetCount(); ++i) {
+        addItem(datasets, p.dataset(i).name(), QStyle::SP_FileIcon, NodeKind::Dataset, i);
+    }
 
-    QStandardItem* data = addItem(project, QStringLiteral("資料"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("1") });
-    addItem(data, QStringLiteral("鑽孔點.csv"), QStyle::SP_FileIcon,
-        { QStringLiteral("類型"), QStringLiteral("點資料（假資料）"),
-          QStringLiteral("點數"), QStringLiteral("128"),
-          QStringLiteral("欄位"), QStringLiteral("X, Y, Z") });
+    QStandardItem* grids = addItem(project, QStringLiteral("網格"), QStyle::SP_DirIcon, NodeKind::GridFolder);
+    for (int i = 0; i < p.gridCount(); ++i) {
+        addItem(grids, p.grid(i).name(), QStyle::SP_FileDialogContentsView, NodeKind::Grid, i);
+    }
 
-    QStandardItem* grids = addItem(project, QStringLiteral("網格"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("1") });
-    addItem(grids, QStringLiteral("測試曲面"), QStyle::SP_FileDialogContentsView,
-        { QStringLiteral("類型"), QStringLiteral("規則網格"),
-          QStringLiteral("網格大小"), QStringLiteral("121 × 121"),
-          QStringLiteral("X 範圍"), QStringLiteral("-6 ~ 6"),
-          QStringLiteral("Y 範圍"), QStringLiteral("-6 ~ 6"),
-          QStringLiteral("Z 範圍"), QStringLiteral("-1.2 ~ 1.2"),
-          QStringLiteral("公式"), QStringLiteral("z = 1.2 · sin(x) · cos(y)") });
-
-    QStandardItem* layers = addItem(project, QStringLiteral("圖層"), QStyle::SP_DirIcon,
-        { QStringLiteral("類型"), QStringLiteral("資料夾"), QStringLiteral("項目數"), QStringLiteral("3") });
-    for (const QString& name : { QStringLiteral("色彩填色"), QStringLiteral("等值線"), QStringLiteral("色階圖例") }) {
-        addItem(layers, name, QStyle::SP_FileDialogListView,
-            { QStringLiteral("類型"), QStringLiteral("圖層"),
-              QStringLiteral("來源"), QStringLiteral("測試曲面"),
-              QStringLiteral("顯示切換"), QStringLiteral("Ribbon「地圖」分頁") });
+    QStandardItem* layers = addItem(project, QStringLiteral("圖層"), QStyle::SP_DirIcon, NodeKind::LayerFolder);
+    for (int i = 0; i < p.layerCount(); ++i) {
+        addItem(layers, p.layer(i).name(), QStyle::SP_FileDialogListView, NodeKind::Layer, i);
     }
 }
 
 QStandardItem* ObjectTreePanel::addItem(QStandardItem* parent, const QString& text, QStyle::StandardPixmap icon,
-                                        const QStringList& properties)
+                                        NodeKind kind, int index)
 {
     auto* item = new QStandardItem(style()->standardIcon(icon), text);
-    item->setData(properties, kPropertiesRole);
+    item->setData(static_cast<int>(kind), kKindRole);
+    item->setData(index, kIndexRole);
     parent->appendRow(item);
     return item;
+}
+
+geobim::PropertyList ObjectTreePanel::propertiesOf(const QModelIndex& index) const
+{
+    if (!index.isValid() || !m_project) {
+        return {};
+    }
+    const geobim::Project& p = *m_project;
+    const int i = index.data(kIndexRole).toInt();
+    switch (static_cast<NodeKind>(index.data(kKindRole).toInt())) {
+    case NodeKind::Project:       return p.properties();
+    case NodeKind::DatasetFolder: return folderProperties(p.datasetCount());
+    case NodeKind::Dataset:       return p.dataset(i).properties();
+    case NodeKind::GridFolder:    return folderProperties(p.gridCount());
+    case NodeKind::Grid:          return p.grid(i).properties();
+    case NodeKind::LayerFolder:   return folderProperties(p.layerCount());
+    case NodeKind::Layer:         return p.layer(i).properties();
+    }
+    return {};
+}
+
+void ObjectTreePanel::emitCurrentProperties()
+{
+    const QModelIndexList selected = selectionModel()->selectedIndexes();
+    emit currentPropertiesChanged(propertiesOf(selected.isEmpty() ? QModelIndex() : selected.first()));
 }

@@ -27,5 +27,19 @@
       "configurePreset": "vs2026",
       "configuration": "Release"
     }
+  ],
+  "testPresets": [
+    {
+      "name": "relwithdebinfo",
+      "configurePreset": "vs2026",
+      "configuration": "RelWithDebInfo",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "release",
+      "configurePreset": "vs2026",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    }
   ]
 }

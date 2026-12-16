@@ -17,11 +17,11 @@ PropertyPanel::PropertyPanel(QWidget* parent)
     horizontalHeader()->setStretchLastSection(true);
 }
 
-void PropertyPanel::setProperties(const QStringList& properties)
+void PropertyPanel::setProperties(const geobim::PropertyList& properties)
 {
     m_model->removeRows(0, m_model->rowCount());
 
-    for (qsizetype i = 0; i + 1 < properties.size(); i += 2) {
-        m_model->appendRow({ new QStandardItem(properties[i]), new QStandardItem(properties[i + 1]) });
+    for (const geobim::Property& property : properties) {
+        m_model->appendRow({ new QStandardItem(property.name), new QStandardItem(property.value) });
     }
 }

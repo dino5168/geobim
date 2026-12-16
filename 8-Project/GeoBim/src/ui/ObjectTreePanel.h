@@ -1,30 +1,54 @@
 #pragma once
 
+#include "core/Property.h"
+
+#include <QPointer>
 #include <QStyle>
 #include <QTreeView>
 
 class QStandardItem;
 class QStandardItemModel;
 
-// 物件樹：目前顯示假資料（R4 改用資料模型）。選取項目改變時送出該項目的屬性。
+namespace geobim
+{
+class Project;
+}
+
+// 物件樹：顯示 Project 的內容（專案 → 資料 / 網格 / 圖層）。
+// 選取項目改變、或選取中的物件內容改變時，送出該物件的屬性。
 class ObjectTreePanel : public QTreeView
 {
     Q_OBJECT
 
 public:
-    explicit ObjectTreePanel(QWidget* parent = nullptr);
+    explicit ObjectTreePanel(const geobim::Project& project, QWidget* parent = nullptr);
 
     // 選取根節點（專案）。在連接 currentPropertiesChanged 之後呼叫，屬性表才會收到初始內容。
     void selectRoot();
 
 signals:
-    // properties 的格式為 [名稱1, 值1, 名稱2, 值2, ...]
-    void currentPropertiesChanged(const QStringList& properties);
+    void currentPropertiesChanged(const geobim::PropertyList& properties);
 
 private:
-    void populate();
-    QStandardItem* addItem(QStandardItem* parent, const QString& text, QStyle::StandardPixmap icon,
-                           const QStringList& properties);
+    // 每個項目代表的物件種類；與 index 一起找出 Project 裡的物件
+    enum class NodeKind
+    {
+        Project,
+        DatasetFolder,
+        Dataset,
+        GridFolder,
+        Grid,
+        LayerFolder,
+        Layer,
+    };
 
+    void populate();
+    QStandardItem* addItem(QStandardItem* parent, const QString& text, QStyle::StandardPixmap icon, NodeKind kind,
+                           int index = -1);
+    geobim::PropertyList propertiesOf(const QModelIndex& index) const;
+    void emitCurrentProperties();
+
+    // 用 QPointer：主視窗解構時專案可能比面板先被刪除
+    QPointer<const geobim::Project> m_project;
     QStandardItemModel* m_model = nullptr;
 };
